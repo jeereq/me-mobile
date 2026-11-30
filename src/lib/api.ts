@@ -38,7 +38,7 @@ export class ApiError extends Error {
   }
 }
 
-export type OptionsApi = { method?: string; body?: unknown; token?: string | null; /** Sans barre de chargement (synchro en arrière-plan). */ discret?: boolean };
+export type OptionsApi = { method?: string; body?: unknown; token?: string | null; /** Sans barre de chargement (synchro en arrière-plan). */ discret?: boolean; /** Pour couper une demande longue (canal temps réel). */ signal?: AbortSignal };
 
 /** Appelle me-api et renvoie le JSON, ou lève une ApiError avec un message lisible. */
 export async function api<T>(path: string, opts: OptionsApi = {}): Promise<T> {
@@ -61,6 +61,7 @@ async function appeler<T>(path: string, opts: OptionsApi): Promise<T> {
         ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
     });
   } catch {
     throw new ApiError(0, 'Serveur injoignable. Vérifie ta connexion.');

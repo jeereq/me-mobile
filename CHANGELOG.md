@@ -3,6 +3,15 @@
 Ce fichier décrit ce qui change dans la plateforme **Me** : l'app (ce dépôt, `me-mobile`) et le serveur (`me-api`).
 Les plus récents sont en haut. Chaque ligne dit ce que ça change pour l'utilisateur ; le détail technique est dans les commits.
 
+## 30 novembre 2026
+
+### Temps réel
+
+- **Mails** : un mail qui arrive s'affiche en une dizaine de secondes, sans attendre la prochaine vérification, tant que Me est ouvert.
+- **Entre appareils** : ce que tu modifies sur un appareil apparaît tout de suite sur les autres (espace perso et espaces d'équipe), sans rouvrir l'app.
+- **Notifications** : une nouvelle notification arrive dans la cloche dès qu'elle est créée.
+- Si la connexion temps réel coupe, Me revient à la vérification régulière. Demande le serveur à jour.
+
 ## 29 novembre 2026
 
 ### Le copilote garde le fil quand tu donnes ton avis

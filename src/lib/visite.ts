@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-export { etapesVisite, ORDRE_VISITE, type EtapeVisite } from './guide-pages';
 import type { ClePage } from './navigation';
+
+export { etapesVisite, ORDRE_VISITE, type EtapeVisite } from './guide-pages';
 
 /**
  * La visite guidée : une suite d'étapes qui ouvre chaque page affichée et en montre, en quelques points, les gestes principaux.

@@ -12,6 +12,7 @@ import { api, ApiError, API_URL, tokenStore, type ApiUser, type Session } from '
 import { DEFAULT_CONFIG, nouvelEspace } from './defaults';
 import { cheminEspace, clePortee, memePortee, peutEcrireEquipe, PORTEE_MOI, type ApercuInvitation, type Equipe, type Portee, type ResultatInvitation, type RoleEquipe } from './equipes';
 import { fusionEspace, pousserEspace, rapprocher, type Distant, type EtatSync } from './fusion';
+import { espaceAChanger, ouvrirFlux, type Evenements, type ReponseFlux } from './temps-reel';
 import { planifierRappels } from './reminders';
 import { verifierNouveautes, type Mail } from './mails';
 import { agendaPerso as agendaPersoDe, type Agenda } from './agenda-perso';
@@ -240,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Un 401 veut dire session expirée ou compte supprimé : retour à l'écran de connexion. */
   const call = useCallback(
-    async <T,>(path: string, opts: { method?: string; body?: unknown; discret?: boolean } = {}) => {
+    async <T,>(path: string, opts: { method?: string; body?: unknown; discret?: boolean; signal?: AbortSignal } = {}) => {
       try {
         return await api<T>(path, { ...opts, token });
       } catch (e) {
@@ -771,11 +772,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     [call, synchroniser],
   );
+  /** Dernière réponse du canal temps réel : tant qu'il répond, les relectures régulières se font plus rares. */
+  const fluxVivant = useRef(0);
   const aDesBoites = pro && externes.some((x) => x.fournisseur === 'google' || x.fournisseur === 'microsoft');
   useEffect(() => {
     if (!API_URL || !ready || !token || !aDesBoites) return;
+    let dernier = 0;
     const regarder = () => {
-      if (AppState.currentState === 'active') verifierMails().catch(() => {});
+      if (AppState.currentState !== 'active') return;
+      // Le canal temps réel prévient déjà : la vérification régulière ne sert plus que de filet, toutes les 2 minutes.
+      if (Date.now() - fluxVivant.current < 90 * 1000 && Date.now() - dernier < 2 * 60 * 1000) return;
+      dernier = Date.now();
+      verifierMails().catch(() => {});
     };
     regarder();
     const t = setInterval(regarder, 30 * 1000);
@@ -785,6 +793,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sub.remove();
     };
   }, [ready, token, aDesBoites, verifierMails]);
+  // Le temps réel : le serveur prévient dès qu'un mail arrive, qu'un autre appareil écrit dans l'espace ou qu'une notification tombe.
+  const surFlux = useRef<(e: Evenements) => void>(() => {});
+  useEffect(() => {
+    surFlux.current = (e) => {
+      if (e.mails || e.tout) verifierMails().catch(() => {});
+      if (e.notifs || e.tout) chargerNotifs().catch(() => {});
+      const equipe = porteeRef.current.type === 'equipe' ? porteeRef.current.id : null;
+      if (espaceAChanger(e, equipe, etatRef.current?.revision ?? null)) reessayer().catch(() => {});
+    };
+  });
+  useEffect(() => {
+    if (!API_URL || !ready || !token) return;
+    return ouvrirFlux({
+      lire: (repere, signal) => call<ReponseFlux>(`/sync/flux${repere ? `?boot=${encodeURIComponent(repere.boot)}&n=${repere.n}` : ''}`, { discret: true, signal }),
+      surEvenements: (e) => surFlux.current(e),
+      actif: () => AppState.currentState === 'active',
+      // Une réponse arrive au moins toutes les 25 s : le canal vit tant que ça répond.
+      surEtat: (vivant) => {
+        if (vivant) fluxVivant.current = Date.now();
+      },
+      estAbsent: (err) => err instanceof ApiError && err.status === 404,
+    });
+  }, [ready, token, call]);
   // Les options de Finances demandent aussi une photo de profil. Les admins et le mode local en sont dispensés.
   const photoManquante = !!API_URL && !!user && !isAdmin && estFinances(abonnement) && !user.photo;
   const finances = estFinances(abonnement) && !photoManquante;

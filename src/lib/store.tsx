@@ -795,12 +795,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [ready, token, aDesBoites, verifierMails]);
   // Le temps réel : le serveur prévient dès qu'un mail arrive, qu'un autre appareil écrit dans l'espace ou qu'une notification tombe.
   const surFlux = useRef<(e: Evenements) => void>(() => {});
-  surFlux.current = (e) => {
-    if (e.mails || e.tout) verifierMails().catch(() => {});
-    if (e.notifs || e.tout) chargerNotifs().catch(() => {});
-    const equipe = porteeRef.current.type === 'equipe' ? porteeRef.current.id : null;
-    if (espaceAChanger(e, equipe, etatRef.current?.revision ?? null)) reessayer().catch(() => {});
-  };
+  useEffect(() => {
+    surFlux.current = (e) => {
+      if (e.mails || e.tout) verifierMails().catch(() => {});
+      if (e.notifs || e.tout) chargerNotifs().catch(() => {});
+      const equipe = porteeRef.current.type === 'equipe' ? porteeRef.current.id : null;
+      if (espaceAChanger(e, equipe, etatRef.current?.revision ?? null)) reessayer().catch(() => {});
+    };
+  });
   useEffect(() => {
     if (!API_URL || !ready || !token) return;
     return ouvrirFlux({

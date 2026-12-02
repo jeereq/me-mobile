@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  adressesParticipants,
   annulerOuverture,
+  brouillonMailCR,
+  chercherComptesRendus,
   appliquerSuggestion,
   candidatsCloture,
   comptesRendusLies,
@@ -18,6 +21,7 @@ import {
   suggestionsCompteRendu,
   supprimerCompteRendu,
   texteCompteRendu,
+  texteDePartage,
 } from '../src/lib/comptes-rendus.ts';
 import { decouperLecture } from '../src/lib/lecture.ts';
 import type { CompteRendu, Espace, Relance, Tache } from '../src/lib/types.ts';
@@ -331,5 +335,77 @@ describe('comptes rendus : écouter', () => {
     assert.ok(m.every((x) => x.length <= 100));
     assert.equal(m.join(' ').replace(/\s+/g, ' '), texte.replace(/\s+/g, ' '));
     assert.deepEqual(decouperLecture('  \n '), []);
+  });
+});
+
+describe('comptes rendus : chercher dans la liste', () => {
+  const e = espace({ projets: [{ id: 'p1', nom: 'Site vitrine' }] } as Partial<Espace>);
+  const a = { ...nouveauCompteRendu({ id: 'a', date: d, maintenant: d, genre: 'reunion', titre: 'Lancement du site' }), notes: 'On garde la date du 15 novembre', participants: ['Paul'], projets: ['p1'] };
+  const b = { ...nouveauCompteRendu({ id: 'b', date: d, maintenant: d, genre: 'appel', titre: 'Devis toiture' }), decisions: ['Budget validé à 3 000 €'], actions: [{ id: 'x', genre: 'tache' as const, titre: 'Envoyer le devis', responsable: 'Sophie' }] };
+  const tous = [a, b];
+  it('ne tient compte ni des accents ni des majuscules, et exige tous les mots', () => {
+    assert.deepEqual(chercherComptesRendus(tous, 'BUDGET valide', e).map((x) => x.id), ['b']);
+    assert.deepEqual(chercherComptesRendus(tous, 'garde novembre', e).map((x) => x.id), ['a']);
+    assert.deepEqual(chercherComptesRendus(tous, 'garde sophie', e), []);
+  });
+  it('cherche aussi dans les projets, les participants et les responsables', () => {
+    assert.deepEqual(chercherComptesRendus(tous, 'vitrine', e).map((x) => x.id), ['a']);
+    assert.deepEqual(chercherComptesRendus(tous, 'paul', e).map((x) => x.id), ['a']);
+    assert.deepEqual(chercherComptesRendus(tous, 'sophie', e).map((x) => x.id), ['b']);
+  });
+  it('filtre par genre, seul ou avec la recherche', () => {
+    assert.deepEqual(chercherComptesRendus(tous, '', e, 'appel').map((x) => x.id), ['b']);
+    assert.deepEqual(chercherComptesRendus(tous, 'devis', e, 'reunion'), []);
+    assert.equal(chercherComptesRendus(tous, '  ', e).length, 2);
+  });
+});
+
+describe('comptes rendus : envoyer par mail', () => {
+  const e = espace();
+  const cr: CompteRendu = {
+    ...nouveauCompteRendu({ id: 'a', date: d, maintenant: d, genre: 'reunion', titre: 'Lancement' }),
+    notes: 'Point sur le lancement.\nDécision : on garde la date du 15 novembre\n→ Envoyer le devis',
+    decisions: ['On garde la date du 15 novembre'],
+    participants: ['Paul', 'Sophie Kabeya'],
+    actions: [
+      { id: '1', genre: 'tache', titre: 'Envoyer le devis', responsable: 'Paul', echeance: '2026-10-30' },
+      { id: '2', genre: 'relance', titre: 'Facture', contact: 'Marie' },
+      { id: '3', genre: 'mail', titre: 'Remercier', contact: 'Luc' },
+    ],
+  };
+  it('met le titre, la date, les participants, les décisions et ce qui reste à faire', () => {
+    const t = texteDePartage(cr, e);
+    assert.match(t, /^Lancement\nMercredi 28 octobre 2026 · avec Paul, Sophie Kabeya/);
+    assert.match(t, /Notes\nPoint sur le lancement\./);
+    assert.match(t, /Décisions\n- On garde la date du 15 novembre/);
+    assert.match(t, /À faire\n- Envoyer le devis — Paul \(pour le 30 oct\.?\)\n- Facture — Marie$/);
+    assert.ok(!/Remercier/.test(t));
+  });
+  it('ne répète pas dans les notes ce qui est déjà dans les décisions et les actions', () => {
+    const t = texteDePartage(cr, e);
+    assert.equal(t.match(/15 novembre/g)?.length, 1);
+    assert.equal(t.match(/Envoyer le devis/g)?.length, 1);
+  });
+  it('préfère le résumé aux notes', () => {
+    const t = texteDePartage({ ...cr, resume: 'Le lancement est confirmé.' }, e);
+    assert.match(t, /Résumé\nLe lancement est confirmé\./);
+    assert.ok(!/Notes\n/.test(t));
+  });
+  it('retrouve les adresses des participants connus, sans deviner', () => {
+    const annuaire = [
+      { nom: 'Paul Mbuyi', email: 'paul@x.fr' },
+      { nom: 'Sophie Kabeya', email: 'sophie@x.fr' },
+      { nom: 'Paul Ilunga', email: 'paul2@x.fr' },
+    ];
+    assert.deepEqual(adressesParticipants(['Sophie', 'Paul', 'luc@y.fr', 'Inconnu'], annuaire), ['sophie@x.fr', 'luc@y.fr']);
+    assert.deepEqual(adressesParticipants(['Sophie Kabeya'], annuaire), ['sophie@x.fr']);
+    assert.deepEqual(adressesParticipants(undefined, annuaire), []);
+  });
+  it('prépare le brouillon : objet, adresses connues et texte', () => {
+    const b = brouillonMailCR(cr, e, [{ nom: 'Sophie Kabeya', email: 'sophie@x.fr' }]);
+    assert.equal(b.sujet, 'Compte rendu : Lancement');
+    assert.equal(b.a, 'sophie@x.fr');
+    assert.match(b.texte, /^Bonjour,\n\nVoici le compte rendu\.\n\nLancement/);
+    assert.equal(brouillonMailCR({ ...cr, participants: undefined }, e).a, undefined);
   });
 });

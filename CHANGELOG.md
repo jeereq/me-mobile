@@ -3,6 +3,13 @@
 Ce fichier décrit ce qui change dans la plateforme **Me** : l'app (ce dépôt, `me-mobile`) et le serveur (`me-api`).
 Les plus récents sont en haut. Chaque ligne dit ce que ça change pour l'utilisateur ; le détail technique est dans les commits.
 
+## 2 décembre 2026
+
+### Comptes rendus
+
+- **Chercher** : un champ de recherche (titre, notes, décisions, personnes, projets, sans tenir compte des accents) et un filtre par type (Réunion, Appel…).
+- **Envoyer par mail** : depuis un compte rendu, un mail prêt avec le résumé (ou les notes), les décisions et ce qui reste à faire ; les participants connus de l'équipe sont déjà destinataires. Tu relis avant d'envoyer.
+
 ## 30 novembre 2026
 
 ### Temps réel

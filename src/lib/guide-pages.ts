@@ -285,7 +285,7 @@ export const GUIDE: Record<GuideCle, PageGuide> = {
       a('agendas', 'Choisir les agendas à synchroniser', 'Régler', ['Ouvre « Comptes connectés », puis les réglages du compte.', 'Dans « Agendas à synchroniser », coche ceux que tu veux voir.'], { mots: 'calendriers' }),
       a('synchro', 'Synchroniser tout de suite', 'Régler', ['Touche le bouton de synchronisation du compte.', 'Les nouveaux rendez-vous et mails arrivent.'], { mots: 'actualiser' }),
       a('partagees', 'Ajouter une boîte partagée', 'Régler', ['Ouvre les réglages du compte, puis « Boîtes partagées ».', 'Ajoute l’adresse : ses mails apparaissent avec les autres et se filtrent par boîte.'], { mots: 'ventes support' }),
-      a('signatures', 'Régler tes signatures', 'Régler', ['Ouvre « Signatures ».', 'Écris la signature de chaque boîte : elle s’ajoute à tes mails.'], { mots: 'mail' }),
+      a('signatures', 'Régler tes signatures', 'Régler', ['Ouvre « Signatures ».', 'Écris la signature de chaque boîte, ou colle du code HTML (onglet « HTML ») : elle s’ajoute à tes mails.'], { mots: 'mail html code' }),
       a('autres', 'Ajouter un autre agenda ou outil', 'Connecter', ['Ouvre « Autres outils ».', 'Touche « Ajouter », donne le nom (ex. Agenda iCloud), le lien et le contexte.'], { mots: 'ics lien' }),
       a('reconnecter', 'Reconnecter ou retirer un compte', 'Régler', ['Si un compte a expiré, touche « Reconnecter ».', 'Pour le retirer, touche « Déconnecter » ou « Retirer ».'], { mots: 'expiré autorisation déconnecter' }),
       a('analyse', 'Régler l’analyse des mails à l’avance', 'Confidentialité', ['Ouvre « Confidentialité » (ou « Analyse à l’avance des mails »).', 'Active ou coupe l’analyse automatique de tes mails.'], { mots: 'ia vie privée' }),

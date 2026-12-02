@@ -3,6 +3,12 @@
 Ce fichier décrit ce qui change dans la plateforme **Me** : l'app (ce dépôt, `me-mobile`) et le serveur (`me-api`).
 Les plus récents sont en haut. Chaque ligne dit ce que ça change pour l'utilisateur ; le détail technique est dans les commits.
 
+## 2 décembre 2026
+
+### Signatures
+
+- **HTML** : une signature peut être collée en code HTML (onglet « HTML »), avec un aperçu avant d'enregistrer. Elle part mise en forme avec tes mails ; le texte simple reste en repli. Le serveur retire tout ce qui n'est pas sûr (scripts, formulaires, images hors https).
+
 ## 30 novembre 2026
 
 ### Temps réel

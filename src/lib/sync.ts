@@ -6,7 +6,8 @@ import type { Boite, Config, Espace, Evenement, LienMail, Relance, SourceKey, Ta
 export type Fournisseur = 'google' | 'microsoft' | 'trello' | 'slack';
 /** Une étiquette qu'on peut poser sur un mail du compte (libellé Gmail, catégorie Outlook). */
 export type LibelleDispo = { nom: string; couleur?: string };
-export type SignatureMail = { id: string; nom: string; texte: string };
+/** `html` : la signature mise en forme (HTML collé, nettoyé par le serveur) ; `texte` en reste la version simple. */
+export type SignatureMail = { id: string; nom: string; texte: string; html?: string };
 
 /** Le service a retiré l'accès au compte : seule une nouvelle connexion le rétablit. */
 export const aReconnecter = (x: Pick<CompteConnecte, 'erreur'>) => /reconnecte/i.test(x.erreur ?? '');

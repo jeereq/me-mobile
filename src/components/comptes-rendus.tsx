@@ -9,6 +9,7 @@ import { celebrer } from '@/lib/celebration';
 import {
   annulerOuverture,
   appliquerSuggestion,
+  brouillonMailCR,
   candidatsCloture,
   clotureParCR,
   comptesRendusDe,
@@ -634,6 +635,7 @@ export function CompteRenduDetail({ cr, retour }: { cr: CompteRendu; retour: () 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [suppr, setSuppr] = useState(false);
+  const [envoi, setEnvoi] = useState<ReturnType<typeof brouillonMailCR> | null>(null);
   const maj = (patch: Partial<CompteRendu>) => update((e) => majCompteRendu(e, cr.id, (x) => ({ ...x, ...patch })));
 
   // Les champs de texte s'enregistrent une demi-seconde après la dernière frappe.
@@ -720,6 +722,12 @@ export function CompteRenduDetail({ cr, retour }: { cr: CompteRendu; retour: () 
         ) : null}
         {busy ? <SqueletteReponse /> : null}
         {message ? <T small style={{ color: t.c }}>{message}</T> : null}
+        {notes.trim() || cr.resume || cr.actions.length || cr.decisions?.length ? (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Btn small kind="sec" label="Envoyer par mail" onPress={() => setEnvoi(brouillonMailCR(crCourant(), espace, (equipeActive?.membres ?? []).map((m) => ({ nom: m.nom || '', email: m.email }))))} />
+          </View>
+        ) : null}
+        {envoi ? <EcrireMail brouillon={envoi} onFermer={() => setEnvoi(null)} /> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} accessibilityLabel="Détails du compte rendu" onPress={() => setDetails((v) => !v)} hitSlop={6} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
           <Text numberOfLines={1} style={{ flex: 1, color: C.muted, fontFamily: F.texte, fontSize: 15 }}>
             {resumeDetails}

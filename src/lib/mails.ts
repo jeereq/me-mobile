@@ -43,18 +43,47 @@ export type Mail = {
 
 /** `compte` : l'adresse d'une boîte (celle du compte, ou une boîte partagée). `libelle` : une étiquette. */
 /** `portee` : seulement les boîtes principales (celles des comptes connectés) ou seulement les partagées. */
-export type FiltreMails = { boite?: Boite | 'toutes'; compte?: string; nonLus?: boolean; q?: string; libelle?: string; portee?: 'principales' | 'partagees'; pj?: boolean; sansAuto?: boolean };
+/** `depuis` : les mails datés de ce jour (« AAAA-MM-JJ ») ou après. `sens` : seulement les mails reçus, ou seulement les envoyés. */
+export type FiltreMails = { boite?: Boite | 'toutes'; compte?: string; nonLus?: boolean; q?: string; libelle?: string; portee?: 'principales' | 'partagees'; pj?: boolean; sansAuto?: boolean; depuis?: string; sens?: 'recu' | 'envoye' };
 
 /** La boîte où se trouve un mail : la boîte partagée s'il en vient, sinon celle du compte. */
 export const boiteDuMail = (m: Pick<Mail, 'boite' | 'compte'>) => m.boite ?? m.compte;
 
 const norme = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const texte = (m: Mail) => norme(`${m.sujet} ${m.contact} ${m.compte ?? ''} ${m.boite ?? ''} ${m.extrait ?? ''} ${(m.libelles ?? []).join(' ')}`);
+const texte = (m: Mail) => norme(`${m.sujet} ${m.contact} ${m.adresse ?? ''} ${m.compte ?? ''} ${m.boite ?? ''} ${m.extrait ?? ''} ${(m.libelles ?? []).join(' ')}`);
+
+/** Un critère de recherche : où chercher, quoi, et si le mail doit le contenir (`non` : ne pas le contenir). */
+export type CritereRecherche = { champ: 'tout' | 'de' | 'objet' | 'etiquette'; valeur: string; non: boolean };
+
+const CHAMPS: Record<string, CritereRecherche['champ']> = { de: 'de', from: 'de', objet: 'objet', sujet: 'objet', etiquette: 'etiquette', libelle: 'etiquette', label: 'etiquette' };
+
+/**
+ * Lit ce qui est tapé dans la recherche : des mots (tous doivent s'y trouver, dans n'importe quel ordre), des phrases entre guillemets,
+ * `de:paul` (l'expéditeur), `objet:devis`, `etiquette:facture`, et `-mot` pour écarter. Un critère encore en cours de frappe (`de:`) est ignoré.
+ */
+export function lireRecherche(q: string): CritereRecherche[] {
+  const criteres: CritereRecherche[] = [];
+  for (const m of q.matchAll(/(-?)(?:([\p{L}]+):)?(?:"([^"]*)"|(\S+))/gu)) {
+    const champ = m[2] ? CHAMPS[norme(m[2])] : undefined;
+    // « abc: » inconnu : un mot comme les autres ; « de: » seul : pas encore un critère.
+    const brut = m[2] && !champ ? `${m[2]}:${m[3] ?? m[4] ?? ''}` : (m[3] ?? m[4] ?? '');
+    const valeur = norme(brut).trim();
+    // Un « - » ou un « de: » seuls : on est encore en train de taper.
+    if (!valeur || valeur === '-' || (valeur.endsWith(':') && !m[3])) continue;
+    criteres.push({ champ: champ ?? 'tout', valeur, non: m[1] === '-' });
+  }
+  return criteres;
+}
+
+function contient(m: Mail, c: CritereRecherche): boolean {
+  const champ = c.champ === 'de' ? `${m.contact} ${m.adresse ?? ''}` : c.champ === 'objet' ? m.sujet : c.champ === 'etiquette' ? (m.libelles ?? []).join(' ') : '';
+  return (c.champ === 'tout' ? texte(m) : norme(champ)).includes(c.valeur);
+}
 const meme = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Les mails qui correspondent aux filtres de l'écran (perso/pro, boîte, étiquette, non lus, recherche). */
 export function filtrerMails(mails: Mail[], f: FiltreMails): Mail[] {
-  const q = norme((f.q ?? '').trim());
+  const criteres = lireRecherche(f.q ?? '');
   return mails.filter(
     (m) =>
       (!f.boite || f.boite === 'toutes' || m.ctx === f.boite) &&
@@ -65,7 +94,9 @@ export function filtrerMails(mails: Mail[], f: FiltreMails): Mail[] {
       (f.portee !== 'partagees' || !!m.boite) &&
       (!f.pj || !!m.pj) &&
       (!f.sansAuto || !estAutomatique(m)) &&
-      (!q || texte(m).includes(q)),
+      (!f.depuis || m.date >= f.depuis) &&
+      (!f.sens || m.sens === f.sens) &&
+      criteres.every((c) => contient(m, c) !== c.non),
   );
 }
 

@@ -3,6 +3,22 @@
 Ce fichier décrit ce qui change dans la plateforme **Me** : l'app (ce dépôt, `me-mobile`) et le serveur (`me-api`).
 Les plus récents sont en haut. Chaque ligne dit ce que ça change pour l'utilisateur ; le détail technique est dans les commits.
 
+## 2 décembre 2026
+
+### Signatures
+
+- **HTML** : une signature peut être collée en code HTML (onglet « HTML »), avec un aperçu avant d'enregistrer. Elle part mise en forme avec tes mails ; le texte simple reste en repli. Le serveur retire tout ce qui n'est pas sûr (scripts, formulaires, images hors https).
+
+### Comptes rendus
+
+- **Chercher** : un champ de recherche (titre, notes, décisions, personnes, projets, sans tenir compte des accents) et un filtre par type (Réunion, Appel…).
+- **Envoyer par mail** : depuis un compte rendu, un mail prêt avec le résumé (ou les notes), les décisions et ce qui reste à faire ; les participants connus de l'équipe sont déjà destinataires. Tu relis avant d'envoyer.
+
+### Mails
+
+- **Recherche** : plusieurs mots dans n'importe quel ordre, l'adresse de l'expéditeur comprise ; `de:paul`, `objet:devis`, `etiquette:facture`, une phrase entre guillemets, `-mot` pour écarter.
+- **Filtres** : Aujourd'hui, 7 jours, 30 jours et Envoyés s'ajoutent aux filtres existants ; Me retient ton choix sur l'appareil.
+
 ## 30 novembre 2026
 
 ### Temps réel
@@ -162,6 +178,7 @@ Le plein écran du planning est devenu immersif : le diagramme prend toute la la
 ### Tâches d'équipe : plusieurs responsables et des suivis
 
 Une tâche peut avoir plusieurs personnes pour la faire (« À faire par ») et d'autres pour la suivre (« Suivi par »). Chaque membre choisi est prévenu dans Me, en push et par email. La puce responsable montre tous les exécutants et le nombre de suivis ; les filtres tiennent compte de tous les exécutants, avec un nouveau filtre « Que je suis » ; le mail d'une tâche part à tous ses exécutants. Une tâche à plusieurs exécutants compte dans le travail de chacun.
+
 ### Mail : choisir une personne proposée
 
 Sur écran tactile, la liste des personnes se refermait avant la fin du geste et le choix était perdu. Elle ne se ferme plus qu'un instant après avoir quitté le champ : toucher une proposition fonctionne.
@@ -274,6 +291,7 @@ Sur écran tactile, la liste des personnes se refermait avant la fin du geste et
 - Filtres : « Tout » en premier, puis ce qui a lieu sur la période, le reste plus discret. Toucher un filtre depuis « Tout » n'affiche que lui ; on en ajoute d'autres ensuite.
 - Vue Jour : une bande des sept jours de la semaine, avec un point par genre, pour passer d'un jour à l'autre.
 - Vue Semaine sur téléphone : le bouton « Détail » devient un simple chevron.
+
 ### Activation des comptes
 
 - Mon compte › Profil : une carte « Activation » montre où en est le compte (email confirmé, photo, numéro mobile money vérifié, pièce d'identité) et ouvre l'étape suivante. Le statut (non vérifié, en vérification, approuvé, refusé avec son motif) se lit d'un coup d'œil.
@@ -773,6 +791,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - Le nom suit ton compte sur tous tes appareils. L'icône du téléphone garde le nom « Me » (le système ne laisse pas une app se renommer).
 - **La voix le reconnaît** : les mots-clés proposés reprennent le nom (« Hey Jarvis », « Ok Jarvis », ou « Jarvis » seul), un mot-clé déjà choisi parmi les propositions suit le changement de nom, et une lettre écorchée par la dictée (« Jarvys ») est tolérée sur les noms de 5 lettres et plus. Dans la commande vocale, « Jarvis, ajoute une tâche » se comprend comme « Ajoute une tâche ».
 - La voix dit ton nom partout où elle disait « Me » ; avec le nom d'origine, elle continue de prononcer « mi ».
+
 ### Réunions enregistrées (app et serveur)
 - **🎙 Enregistrer la réunion** dans un compte rendu (Pro) : le micro tourne pendant toute la réunion, même écran verrouillé, avec pause et reprise ; l'enregistrement s'arrête seul à 1 h 30.
 - **Transcription** en français par le serveur, puis analyse automatique par le copilote : résumé, décisions, et ce qui s'ouvre : **tâches, relances, habitudes** et **mails** (brouillon prêt, à écrire et relire).
@@ -789,6 +808,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - Le fichier reste joint à la dépense comme justificatif, même si la lecture échoue. Un justificatif déjà joint se fait lire depuis son aperçu (« Remplir la dépense avec l'IA »).
 - Une image floue, un total illisible ou une devise inconnue de Me sont signalés en rouge pour que tu vérifies. Une image qui n'est pas une facture ne remplit rien.
 - Inclus dans Pro (essai compris), comme le copilote ; 40 factures lues par heure.
+
 ### Ondes vocales du copilote (app)
 - **Façon Jarvis** : dans « Parler à Me », des ondes animées suivent ta voix pendant que tu parles (plus tu parles fort, plus elles montent), puis passent à la teinte du copilote et bougent au rythme de ses mots quand il te répond. Une respiration lente pendant qu'il réfléchit.
 - Les mêmes ondes accompagnent « Écouter le plan » et la réponse lue à voix haute dans Mon copilote.
@@ -899,6 +919,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Mauvais compte** : la fenêtre d'invitation propose « Changer de compte » quand on est connecté avec une autre adresse, au lieu de rester bloqué.
 - **La liste se met à jour** : relue à l'ouverture de l'écran Équipes puis toutes les 30 secondes tant que des invitations attendent. Une invitation dont l'adresse est déjà celle d'un membre ne s'affiche plus, et les adresses se comparent sans tenir compte des majuscules.
 - Serveur : le lien ouvert est noté (`ouverteLe`, `ouvertePar`, migration à appliquer au démarrage) ; voir le README de me-api.
+
 ### Équipe : confier une tâche dès sa création
 - **« Affecter à » dans « Nouvelle tâche »** (écran Tâches) : jusqu'ici, on ne pouvait confier une tâche à un membre qu'après coup, en la modifiant. Le choix est maintenant dans le formulaire de création, avec « Personne » ou chaque membre de l'équipe.
 - **Par défaut, une tâche est à son créateur** dans l'espace d'une équipe, comme les relances et les rendez-vous : y compris quand elle est ajoutée depuis le calendrier (« + Tâche ce jour »), l'ajout rapide ou la voix. Elle porte donc tout de suite son responsable au lieu de « Non affectée ».
@@ -929,6 +950,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Tes consignes** : avant l'analyse (et après, pour la refaire), écris comment le copilote doit lire tes mails (« je suis en litige avec ce prestataire, repère les montants contestés »). Quatre idées toutes prêtes s'ajoutent d'un toucher. Elles servent aussi aux analyses d'un mail ou de mails cochés, et sont gardées sur l'appareil.
 - **Le nombre de mails** : 10, 25, 50 ou 100, les plus récents d'abord (50 par défaut). Plus le lot est grand, plus chaque texte est raccourci pour que l'IA reçoive tout.
 - **La période** : « Ce mois » et « Mois dernier » s'ajoutent aux durées, et « Début et fin… » ouvre un calendrier pour chaque jour (l'un des deux peut rester vide). Une date impossible ou un début après la fin est signalé et bloque la recherche, au lieu d'élargir la période sans le dire.
+
 ### Affecter une tâche à un membre de l'équipe, et lui écrire (app et serveur)
 - **Affecter à** : dans l'espace d'une équipe, la fiche d'une tâche (et l'éditeur d'une tâche de projet) propose les membres de l'équipe. Un toucher confie la tâche ; « Personne » la retire. Le nom de la personne s'affiche sur la tâche (👤).
 - **La personne est prévenue** : quand une tâche lui est confiée ou reconfiée, elle reçoit un message dans la cloche de Me, une notification push et un email. On ne prévient pas celui qui se l'affecte lui-même, ni pour une tâche déjà faite. Chacun peut couper les emails et les notifications dans Mon compte › Notifications.
@@ -942,6 +964,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Ce qui s'ouvre** : les points d'action deviennent des tâches ou des relances d'un geste (« Tout ouvrir », « Ouvrir la sélection », « Annuler »), dans le projet rattaché s'il y en a un. Un point qui reprend une tâche déjà ouverte y est relié au lieu d'être dupliqué.
 - **Ce qui se clôture** : les tâches et relances rattachées (et celles des projets rattachés) se cochent ; ce que les notes disent réglé (« ✓ Devis envoyé ») est coché d'avance. Clôturer passe la tâche à « fait » et la relance à « répondu », avec les points habituels ; « Rouvrir » défait.
 - **Le lien des deux côtés** : une tâche ou une relance née d'un compte rendu, ou clôturée par lui, porte une étiquette 📝 qui l'ouvre. La recherche globale trouve aussi les comptes rendus.
+
 ### Relances, tâches et habitudes plus faciles à suivre (app et serveur)
 - **Modifier une relance ou une tâche** : le bouton « ⋯ » ouvre sa fiche (texte, date, priorité, catégories, mode de rappel). On peut y ajouter une **note**, affichée sous l'élément et reprise par l'IA quand elle rédige la relance.
 - **Ranger une tâche dans un projet** depuis sa fiche : elle passe dans le planning du projet, à la date de son échéance. « Aucun » l'en sort.
@@ -973,6 +996,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Voix de l'app** dans Mon compte › Préférences (et dans l'Assistant audio) : tu choisis la voix qui lit le briefing, les réponses de la commande vocale et les mails, tu l'essaies avec ta propre phrase, et tu règles la vitesse et la hauteur.
 - **Ta propre voix sur iPhone** (iOS 17 et plus) : enregistre-la une fois dans Réglages › Accessibilité › Voix personnelle, autorise les apps à l'utiliser, puis touche « Utiliser ma voix personnelle » dans Me. Elle apparaît en tête de liste sous « Ta voix ». Elle reste sur le téléphone. Demande une nouvelle version de l'app (`eas build`) : une mise à jour à distance ne suffit pas.
 - **Android et web** : pas de voix personnelle, mais le panneau explique comment installer une voix plus naturelle.
+
 ### Le mail d'une relance s'ouvre dans Me (app et serveur)
 - **Correction** : toucher le mail d'une relance (ou d'une tâche) ouvrait le site de Gmail ou d'Outlook dès que ce mail n'était plus dans la réception relue, ce qui est le cas d'un mail envoyé qui attend sa réponse ; on se retrouvait sur la page du service au lieu du mail. Il s'ouvre maintenant dans Mails : Me le relit par son fil chez Gmail ou Outlook, et on peut le lire, y répondre ou relancer. Le site du service ne sert plus que si le compte n'est plus connecté.
 - Toucher le titre d'une relance née d'un mail ouvre aussi ce mail.
@@ -1000,6 +1024,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Conditions d'utilisation** : offres, écriture dans les comptes connectés à ta demande, droit applicable.
 - **Confidentialité** : données d'abonnement et de paiement, FlexPaie, accès Google à jour (lecture d'un mail à l'ouverture, envoi, agenda et tâches à ta demande), conservation comptable.
 - Les passages `[À compléter]` (identité de l'éditeur, droit applicable…) sont à remplir, et l'ensemble à faire relire par un juriste.
+
 ### Mails : boîtes partagées, étiquettes et messages mieux lus (app et serveur)
 - **Boîtes partagées** (Microsoft 365) : dans Agendas & outils, sous le compte Microsoft, « Boîtes partagées » ajoute ventes@, support@… Leurs mails arrivent dans Mails avec un badge (« Ventes »), se lisent comme les tiens, et une réponse part de la boîte partagée. Une boîte refusée dit pourquoi (accès à demander à l'administrateur). Une boîte Gmail déléguée se connecte comme un compte Google de plus.
 - **Étiquettes** : les libellés Gmail et les catégories Outlook s'affichent sur chaque fil, dans leur couleur. « Étiqueter » dans le volet de lecture en pose ou en ôte, ou en crée une nouvelle ; c'est écrit chez Gmail (tout le fil) ou Outlook.
@@ -1148,6 +1173,7 @@ Ouvrir une pièce jointe depuis le mail ou son fil. Joindre des fichiers à une 
 - **Annuler une suppression** : après avoir supprimé une dépense, un revenu, un budget, un poste ou arrêté un paiement récurrent, une barre « Annuler » reste quelques secondes.
 - **Toutes les dates au calendrier** : date d'une dépense ou d'un revenu, fin d'un budget, fin d'un paiement récurrent ; les raccourcis (Aujourd'hui, Hier, Fin du mois…) restent.
 - **Formulaires plus lisibles** : « Nom du budget » au lieu de « Catégorie », et dans une dépense les catégories se choisissent avant le budget qu'elles proposent. Les conseils parlent de « libellé » au lieu de « poste », réservé aux plans de dépenses.
+
 ### Parler à l'app, comme à Siri (app)
 - **Un micro sur l'accueil** (et « Parler à Me » dans la barre latérale sur ordinateur) : on parle, Me comprend, agit et répond à voix haute.
 - **Ajouter à la voix** : « Ajoute une dépense de 12 € de courses », « Rappelle-moi d'appeler Paul demain », « Relancer Marie jeudi pour le contrat », « Crée une habitude méditer ». Le budget est reconnu dans la phrase. « Annule » (ou le bouton Annuler) défait le dernier ajout.

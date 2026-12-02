@@ -1,5 +1,5 @@
 import { cle, lireJson } from './copilote';
-import { fmtCourt } from './dates';
+import { fmtCourt, fmtLong, parse } from './dates';
 import { lirePhrase } from './phrase';
 import { creerTache, replanifier, resumes } from './planning';
 import { sansMarkdown } from './plan-du-jour';
@@ -524,4 +524,76 @@ export function texteCompteRendu(cr: CompteRendu, e: Pick<Espace, 'projets' | 'r
   const actions = cr.actions.filter((a) => !dit.includes(cle(a.titre)));
   if (actions.length) morceaux.push('À faire.', ...actions.map((a) => phrase(a.responsable ? `${a.responsable} : ${a.titre}` : a.contact ? `${a.titre}, avec ${a.contact}` : a.titre)));
   return morceaux.join('\n');
+}
+
+/* ——— Chercher dans la liste ——— */
+
+/** Tout ce qu'on peut retrouver d'un compte rendu : son titre, ses notes, ses décisions, ses points d'action, ses participants et ses projets. */
+function foin(cr: CompteRendu, e: Pick<Espace, 'projets' | 'relances'>): string {
+  const projets = (cr.projets ?? []).map((id) => e.projets?.find((p) => p.id === id)?.nom ?? '');
+  return cle(
+    [cr.titre, titreParDefaut(cr, e), genreCR(cr.genre).label, cr.notes, cr.resume ?? '', ...(cr.decisions ?? []), ...(cr.participants ?? []), ...projets, ...cr.actions.flatMap((a) => [a.titre, a.contact ?? '', a.responsable ?? ''])].join('\n'),
+  );
+}
+
+/** Les comptes rendus qui contiennent tous les mots cherchés (sans tenir compte des accents ni des majuscules) et, si précisé, d'un genre donné. */
+export function chercherComptesRendus(crs: CompteRendu[], recherche: string, e: Pick<Espace, 'projets' | 'relances'>, genre?: GenreCompteRendu | null): CompteRendu[] {
+  const mots = cle(recherche).split(/\s+/).filter(Boolean);
+  return crs.filter((cr) => {
+    if (genre && cr.genre !== genre) return false;
+    if (!mots.length) return true;
+    const texte = foin(cr, e);
+    return mots.every((m) => texte.includes(m));
+  });
+}
+
+/* ——— Partager par mail ——— */
+
+const quand = (d?: string | null) => (d ? ` (pour le ${fmtCourt(d)})` : '');
+
+/** Le compte rendu à envoyer : titre, date et participants, puis le résumé (ou les notes), les décisions et ce qui reste à faire. */
+export function texteDePartage(cr: CompteRendu, e: Pick<Espace, 'projets' | 'relances'>): string {
+  const titre = cr.titre.trim() || titreParDefaut(cr, e);
+  const date = fmtLong(parse(cr.date));
+  const entete = [titre, [date[0].toUpperCase() + date.slice(1), cr.participants?.length ? `avec ${cr.participants.join(', ')}` : ''].filter(Boolean).join(' · ')].join('\n');
+  const decisions = cr.decisions ?? [];
+  const actions = cr.actions.filter((a) => a.genre !== 'mail');
+  const dit = [...decisions, ...actions.map((a) => a.titre)].map(cle).filter(Boolean);
+  const notes = cr.notes
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !dit.some((d) => cle(ligneParlee(l)).includes(d)) && !/^(?:d[ée]cisions?|actions?|[àa] faire)\s*:?\s*$/i.test(l))
+    .join('\n');
+  const corps = cr.resume?.trim() || notes;
+  const blocs = [
+    entete,
+    corps ? `${cr.resume?.trim() ? 'Résumé' : 'Notes'}\n${corps}` : '',
+    decisions.length ? `Décisions\n${decisions.map((d) => `- ${d}`).join('\n')}` : '',
+    actions.length ? `À faire\n${actions.map((a) => `- ${a.titre}${a.responsable ? ` — ${a.responsable}` : a.contact ? ` — ${a.contact}` : ''}${quand(a.echeance)}`).join('\n')}` : '',
+  ];
+  return blocs.filter(Boolean).join('\n\n');
+}
+
+/** Les adresses des participants que l'on connaît (membres de l'équipe) : un nom, un prénom ou une adresse. */
+export function adressesParticipants(participants: string[] | undefined, annuaire: { nom: string; email: string }[]): string[] {
+  const trouvees = new Set<string>();
+  for (const p of participants ?? []) {
+    const k = cle(p.trim());
+    if (!k) continue;
+    if (/^\S+@\S+\.\S+$/.test(p.trim())) {
+      trouvees.add(p.trim());
+      continue;
+    }
+    const m = annuaire.filter((x) => x.email && (cle(x.nom) === k || cle(x.nom).split(/\s+/)[0] === k));
+    // Un prénom qui va à deux personnes ne désigne personne : on ne devine pas.
+    if (m.length === 1) trouvees.add(m[0].email);
+  }
+  return [...trouvees];
+}
+
+/** Le brouillon du mail « compte rendu » : le texte prêt à envoyer, aux participants connus. */
+export function brouillonMailCR(cr: CompteRendu, e: Pick<Espace, 'projets' | 'relances'>, annuaire: { nom: string; email: string }[] = []) {
+  const titre = cr.titre.trim() || titreParDefaut(cr, e);
+  const a = adressesParticipants(cr.participants, annuaire);
+  return { ...(a.length ? { a: a.join(', ') } : {}), sujet: `Compte rendu : ${titre}`, texte: `Bonjour,\n\nVoici le compte rendu.\n\n${texteDePartage(cr, e)}\n\n` };
 }

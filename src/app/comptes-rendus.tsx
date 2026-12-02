@@ -4,11 +4,12 @@ import { View } from 'react-native';
 
 import { CompteRenduDetail, EcouterCR, LigneCR, suiviCR } from '@/components/comptes-rendus';
 import { Filtre } from '@/components/onglets';
-import { Btn, Collant, Empty, Header, Panel, Screen, Sep, T } from '@/components/ui';
-import { comptesRendusDe, etatCompteRendu, nouveauCompteRendu, trierComptesRendus } from '@/lib/comptes-rendus';
+import { Puce } from '@/components/finances-plus';
+import { Btn, Collant, Empty, Header, Input, Panel, Screen, Sep, T } from '@/components/ui';
+import { chercherComptesRendus, comptesRendusDe, etatCompteRendu, GENRES_CR, nouveauCompteRendu, trierComptesRendus } from '@/lib/comptes-rendus';
 import { today, uid } from '@/lib/dates';
 import { useStore } from '@/lib/store';
-import type { CompteRendu } from '@/lib/types';
+import type { CompteRendu, GenreCompteRendu } from '@/lib/types';
 
 const estVide = (x: CompteRendu) => !(x.notes.trim() || x.titre.trim() || x.actions.length || x.decisions?.length || x.clotures?.length || x.resume || x.transcription);
 const param = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
@@ -18,6 +19,8 @@ export default function ComptesRendus() {
   const params = useLocalSearchParams();
   const [ouvert, setOuvert] = useState<string | null>(param(params.id) ?? null);
   const [filtre, setFiltre] = useState<'tous' | 'suivre' | 'projets'>('tous');
+  const [recherche, setRecherche] = useState('');
+  const [genre, setGenre] = useState<GenreCompteRendu | null>(null);
   const tous = trierComptesRendus(comptesRendusDe(espace));
   const courant = ouvert ? tous.find((x) => x.id === ouvert) : undefined;
 
@@ -64,7 +67,10 @@ export default function ComptesRendus() {
     return s.aConvertir || s.enCours;
   });
   const avecProjet = visibles.filter((x) => x.projets?.length);
-  const liste = filtre === 'suivre' ? aSuivre : filtre === 'projets' ? avecProjet : visibles;
+  const base = filtre === 'suivre' ? aSuivre : filtre === 'projets' ? avecProjet : visibles;
+  const genresPresents = GENRES_CR.filter((g) => visibles.some((x) => x.genre === g.key));
+  const cherche = recherche.trim() !== '' || genre !== null;
+  const liste = cherche ? chercherComptesRendus(base, recherche, espace, genre) : base;
   // Par mois : « Octobre 2026 ».
   const mois = new Map<string, typeof liste>();
   for (const x of liste) {
@@ -93,6 +99,14 @@ export default function ComptesRendus() {
           />
         </Collant>
       ) : null}
+      {visibles.length > 4 ? <Input accessibilityLabel="Chercher dans les comptes rendus" value={recherche} onChangeText={setRecherche} placeholder="Chercher : titre, notes, personne, projet" returnKeyType="search" autoCorrect={false} /> : null}
+      {genresPresents.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {genresPresents.map((g) => (
+            <Puce key={g.key} label={`${g.emoji} ${g.label}`} on={genre === g.key} onPress={() => setGenre(genre === g.key ? null : g.key)} />
+          ))}
+        </View>
+      ) : null}
       {visibles.length ? (
         liste.length ? (
           [...mois.entries()].map(([k, crs]) => (
@@ -106,7 +120,7 @@ export default function ComptesRendus() {
             </Panel>
           ))
         ) : (
-          <Empty icone="livre">{filtre === 'suivre' ? 'Rien à suivre : tous les points d’action sont ouverts et terminés.' : 'Aucun compte rendu rattaché à un projet.'}</Empty>
+          <Empty icone="livre">{cherche ? 'Aucun compte rendu ne correspond.' : filtre === 'suivre' ? 'Rien à suivre : tous les points d’action sont ouverts et terminés.' : 'Aucun compte rendu rattaché à un projet.'}</Empty>
         )
       ) : (
         <Panel title="Garde une trace de chaque échange" accent>

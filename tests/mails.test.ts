@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { aImagesDistantes, estImageDistante, partiesAdresse, etiquettesVisibles, sansPrenomFinal, adressesSaisies, completerSaisie, fusionPersonnes, saisieEnCours, annonceMails, nouveauxMails, verifierNouveautes, adresseSaisie, choixDest, etatDepuisChoix, suggestionsPersonnes, adresseDictee, adresseEmail, boitesDeMails, comptesDeMails, decouperCitation, libellesDeMails, morceauxTexte, nomBoite, premiereLigne, destinataire, filtrerMails, grouperMails, nonLus, initiales, objetDepuisTexte, quandCourt, resumeMails, teinteContact, texteAVoix, lectureMail, personnesChoisies, resumePersonnes, sansRetires, titreJourMail, trouverMail, type Mail } from '../src/lib/mails.ts';
+import { aImagesDistantes, lireRecherche, estImageDistante, partiesAdresse, etiquettesVisibles, sansPrenomFinal, adressesSaisies, completerSaisie, fusionPersonnes, saisieEnCours, annonceMails, nouveauxMails, verifierNouveautes, adresseSaisie, choixDest, etatDepuisChoix, suggestionsPersonnes, adresseDictee, adresseEmail, boitesDeMails, comptesDeMails, decouperCitation, libellesDeMails, morceauxTexte, nomBoite, premiereLigne, destinataire, filtrerMails, grouperMails, nonLus, initiales, objetDepuisTexte, quandCourt, resumeMails, teinteContact, texteAVoix, lectureMail, personnesChoisies, resumePersonnes, sansRetires, titreJourMail, trouverMail, type Mail } from '../src/lib/mails.ts';
 
 const J = '2026-10-27';
 const m = (id: string, x: Partial<Mail> = {}): Mail => ({ id, sujet: `Objet ${id}`, contact: 'Marie Dupont', date: J, heure: '10:00', sens: 'recu', source: 'gmail', ctx: 'perso', compte: 'moi@gmail.com', ...x });
@@ -380,5 +380,51 @@ describe('images des mails', () => {
     assert.equal(aImagesDistantes({ ...vide, blocs: [{ t: 'rangee', cellules: [[images]] }] }), true);
     assert.equal(aImagesDistantes({ ...vide, cite: [{ t: 'citation', blocs: [images] }] }), true);
     assert.equal(aImagesDistantes({ ...vide, blocs: [{ t: 'images', items: [{ src: 'cid:a' }] }] }), false);
+  });
+});
+
+describe('recherche des mails : mots, opérateurs et filtres de date', () => {
+  const l = [
+    { id: 'a', sujet: 'Devis toiture', contact: 'Paul Mbuyi', adresse: 'paul@toit.com', compte: 'moi@x.com', ctx: 'pro', date: '2026-12-02', sens: 'recu', libelles: ['Facture'] },
+    { id: 'b', sujet: 'Rendez-vous mardi', contact: 'Sophie', adresse: 'sophie@x.com', compte: 'moi@x.com', ctx: 'pro', date: '2026-11-20', sens: 'envoye', extrait: 'Le devis est prêt' },
+    { id: 'c', sujet: 'Bon de commande', contact: 'Paul Ilunga', adresse: 'p.ilunga@y.com', compte: 'moi@x.com', ctx: 'perso', date: '2026-10-01', sens: 'recu' },
+  ] as unknown as Mail[];
+  const r = (q: string, f: object = {}) => ids(filtrerMails(l, { q, ...f }));
+  it('exige tous les mots, dans n’importe quel ordre', () => {
+    assert.deepEqual(r('toiture devis'), ['a']);
+    assert.deepEqual(r('paul commande'), ['c']);
+    assert.deepEqual(r('devis sophie'), ['b']);
+    assert.deepEqual(r('devis zzz'), []);
+  });
+  it('cherche aussi l’adresse du contact', () => {
+    assert.deepEqual(r('p.ilunga'), ['c']);
+    assert.deepEqual(r('toit.com'), ['a']);
+  });
+  it('de: cherche l’expéditeur, objet: le sujet, etiquette: les étiquettes', () => {
+    assert.deepEqual(r('de:paul'), ['a', 'c']);
+    assert.deepEqual(r('de:paul devis'), ['a']);
+    assert.deepEqual(r('objet:devis'), ['a']);
+    assert.deepEqual(r('etiquette:facture'), ['a']);
+    assert.deepEqual(r('devis'), ['a', 'b']);
+  });
+  it('une phrase entre guillemets garde ses mots côte à côte', () => {
+    assert.deepEqual(r('"bon de commande"'), ['c']);
+    assert.deepEqual(r('"commande bon"'), []);
+  });
+  it('-mot écarte, et un critère en cours de frappe ne vide pas la liste', () => {
+    assert.deepEqual(r('paul -toiture'), ['c']);
+    assert.deepEqual(r('-de:paul'), ['b']);
+    assert.deepEqual(r('de:'), ['a', 'b', 'c']);
+    assert.deepEqual(r('-'), ['a', 'b', 'c']);
+    assert.deepEqual(r('  '), ['a', 'b', 'c']);
+  });
+  it('un opérateur inconnu reste un mot comme un autre', () => {
+    assert.deepEqual(lireRecherche('foo:bar'), [{ champ: 'tout', valeur: 'foo:bar', non: false }]);
+  });
+  it('filtre par période et par sens', () => {
+    assert.deepEqual(r('', { depuis: '2026-11-25' }), ['a']);
+    assert.deepEqual(r('', { depuis: '2026-11-01' }), ['a', 'b']);
+    assert.deepEqual(r('', { sens: 'envoye' }), ['b']);
+    assert.deepEqual(r('devis', { sens: 'recu', depuis: '2026-11-01' }), ['a']);
   });
 });

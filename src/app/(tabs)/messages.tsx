@@ -20,7 +20,7 @@ import { useCopiloteVisible } from '@/components/copilote';
 import { Btn, Dialogue, Empty, Header, Screen, T, couleur, tap } from '@/components/ui';
 import { ReservePro } from '@/components/reserve-pro';
 import { Bloc, ZoneSquelette } from '@/components/squelettes';
-import { today } from '@/lib/dates';
+import { addDays, today } from '@/lib/dates';
 import { SOURCE_DEFS } from '@/lib/defaults';
 import { type Perimetre } from '@/lib/copilote';
 import { MainsLibres } from '@/components/mains-libres';
@@ -50,6 +50,11 @@ const SEUIL_VOLET = 1000;
 const SEUIL_DOSSIERS = 1400;
 const LARGEUR_DOSSIERS = 250;
 const CLE_FILTRES = 'me.mails.filtres';
+const PERIODES = [
+  { jours: 0, label: 'Aujourd’hui' },
+  { jours: 7, label: '7 jours' },
+  { jours: 30, label: '30 jours' },
+];
 
 /**
  * La boîte mail de Me, dans l'esprit d'Outlook : une liste de fils (avatar, expéditeur, objet, heure) et,
@@ -72,21 +77,30 @@ export default function Messages() {
   const [portee, setPortee] = useState<'principales' | 'partagees' | undefined>();
   const [pj, setPj] = useState(false);
   const [sansAuto, setSansAuto] = useState(false);
+  /** Depuis quand (en jours : 0 = aujourd'hui) et seulement les mails envoyés : retenus eux aussi. */
+  const [periode, setPeriode] = useState<number | undefined>();
+  const [envoyes, setEnvoyes] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(CLE_FILTRES)
       .then((brut) => {
-        const f = brut ? (JSON.parse(brut) as { portee?: 'principales' | 'partagees'; pj?: boolean; sansAuto?: boolean }) : null;
+        const f = brut ? (JSON.parse(brut) as { portee?: 'principales' | 'partagees'; pj?: boolean; sansAuto?: boolean; periode?: number; envoyes?: boolean }) : null;
         if (!f) return;
         setPortee(f.portee);
         setPj(!!f.pj);
         setSansAuto(!!f.sansAuto);
+        setPeriode(PERIODES.some((p) => p.jours === f.periode) ? f.periode : undefined);
+        setEnvoyes(!!f.envoyes);
       })
       .catch(() => {});
   }, []);
-  const garderFiltres = (f: { portee?: 'principales' | 'partagees'; pj: boolean; sansAuto: boolean }) => {
+  /** Change un ou plusieurs filtres retenus (les autres gardent leur valeur). */
+  const garderFiltres = (patch: Partial<{ portee: 'principales' | 'partagees' | undefined; pj: boolean; sansAuto: boolean; periode: number | undefined; envoyes: boolean }>) => {
+    const f = { portee, pj, sansAuto, periode, envoyes, ...patch };
     setPortee(f.portee);
     setPj(f.pj);
     setSansAuto(f.sansAuto);
+    setPeriode(f.periode);
+    setEnvoyes(f.envoyes);
     AsyncStorage.setItem(CLE_FILTRES, JSON.stringify(f)).catch(() => {});
   };
   const [q, setQ] = useState('');
@@ -160,8 +174,8 @@ export default function Messages() {
   const boitesEnErreur = useMemo(() => externes.flatMap((x) => (x.boites ?? []).filter((b) => b.erreur).map((b) => ({ ...b, compte: x.compte }))), [externes]);
   const enDossier = vue.type === 'dossier' ? vue : null;
   const listeFiltree = useMemo(
-    () => (enDossier ? filtrerMails(dossier.mails, { q }) : filtrerMails(mails, { boite, compte: compte === 'tous' ? undefined : compte, nonLus: nonLusSeuls, q, libelle: libelle || undefined, portee, pj, sansAuto })),
-    [enDossier, dossier.mails, mails, boite, compte, nonLusSeuls, q, libelle, portee, pj, sansAuto],
+    () => (enDossier ? filtrerMails(dossier.mails, { q }) : filtrerMails(mails, { boite, compte: compte === 'tous' ? undefined : compte, nonLus: nonLusSeuls, q, libelle: libelle || undefined, portee, pj, sansAuto, depuis: periode === undefined ? undefined : addDays(d, -periode), sens: envoyes ? 'envoye' : undefined })),
+    [enDossier, dossier.mails, mails, boite, compte, nonLusSeuls, q, libelle, portee, pj, sansAuto, periode, envoyes, d],
   );
   // Ce que le copilote a déjà analysé : montré sur les mails non lus, sans nouvelle demande à l'IA.
   const [etats, setEtats] = useState<Map<string, EtatMail>>(new Map());
@@ -380,7 +394,7 @@ export default function Messages() {
     <View style={{ gap: 10 }}>
       {/* Un champ de recherche, pas une bannière : sur large écran il garde une largeur de lecture. */}
       <View style={{ maxWidth: deuxVolets ? undefined : 520 }}>
-        <ChampRecherche value={q} onChangeText={setQ} placeholder="Rechercher" label="Rechercher un mail" />
+        <ChampRecherche value={q} onChangeText={setQ} placeholder="Rechercher : devis, de:paul, objet:facture" label="Rechercher un mail. Astuce : de:nom, objet:mot, etiquette:nom, -mot pour écarter" />
       </View>
       {/* Une rangée qui défile : la boîte, le dossier ou l'étiquette d'abord ; sur grand écran, ils ont leur colonne. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, marginHorizontal: deuxVolets ? 0 : -S.lg }} contentContainerStyle={{ alignItems: 'center', gap: 6, paddingHorizontal: deuxVolets ? 0 : S.lg }}>
@@ -400,11 +414,11 @@ export default function Messages() {
           </Pressable>
         ) : null}
         <Puce
-          on={boite === 'toutes' && !nonLusSeuls && !portee && !pj && !sansAuto && !filtreEtat}
+          on={boite === 'toutes' && !nonLusSeuls && !portee && !pj && !sansAuto && !filtreEtat && periode === undefined && !envoyes}
           onPress={() => {
             setBoite('toutes');
             setNonLusSeuls(false);
-            garderFiltres({ pj: false, sansAuto: false });
+            garderFiltres({ portee: undefined, pj: false, sansAuto: false, periode: undefined, envoyes: false });
             setFiltreEtat(null);
           }}>
           Tous
@@ -424,19 +438,27 @@ export default function Messages() {
         ) : null}
         {boites.some((b) => b.partagee) ? (
           <>
-            <Puce on={portee === 'principales'} onPress={() => garderFiltres({ portee: portee === 'principales' ? undefined : 'principales', pj, sansAuto })}>
+            <Puce on={portee === 'principales'} onPress={() => garderFiltres({ portee: portee === 'principales' ? undefined : 'principales' })}>
               Boîtes principales
             </Puce>
-            <Puce on={portee === 'partagees'} partagee onPress={() => garderFiltres({ portee: portee === 'partagees' ? undefined : 'partagees', pj, sansAuto })}>
+            <Puce on={portee === 'partagees'} partagee onPress={() => garderFiltres({ portee: portee === 'partagees' ? undefined : 'partagees' })}>
               Partagées
             </Puce>
           </>
         ) : null}
-        <Puce on={pj} onPress={() => garderFiltres({ portee, pj: !pj, sansAuto })}>
+        <Puce on={pj} onPress={() => garderFiltres({ pj: !pj })}>
           Pièce jointe
         </Puce>
-        <Puce on={sansAuto} onPress={() => garderFiltres({ portee, pj, sansAuto: !sansAuto })}>
+        <Puce on={sansAuto} onPress={() => garderFiltres({ sansAuto: !sansAuto })}>
           Sans automatiques
+        </Puce>
+        {PERIODES.map((p) => (
+          <Puce key={p.jours} on={periode === p.jours} onPress={() => garderFiltres({ periode: periode === p.jours ? undefined : p.jours })}>
+            {p.label}
+          </Puce>
+        ))}
+        <Puce on={envoyes} onPress={() => garderFiltres({ envoyes: !envoyes })}>
+          Envoyés
         </Puce>
         {parBoite('pro') && parBoite('perso') ? (
           <>

@@ -3,6 +3,13 @@
 Ce fichier décrit ce qui change dans la plateforme **Me** : l'app (ce dépôt, `me-mobile`) et le serveur (`me-api`).
 Les plus récents sont en haut. Chaque ligne dit ce que ça change pour l'utilisateur ; le détail technique est dans les commits.
 
+## 2 décembre 2026
+
+### Mails
+
+- **Recherche** : plusieurs mots dans n'importe quel ordre, l'adresse de l'expéditeur comprise ; `de:paul`, `objet:devis`, `etiquette:facture`, une phrase entre guillemets, `-mot` pour écarter.
+- **Filtres** : Aujourd'hui, 7 jours, 30 jours et Envoyés s'ajoutent aux filtres existants ; Me retient ton choix sur l'appareil.
+
 ## 30 novembre 2026
 
 ### Temps réel

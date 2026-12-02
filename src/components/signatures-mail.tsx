@@ -58,7 +58,7 @@ function ApercuHtml({ compte, html }: { compte: string; html: string }) {
     <View style={{ gap: 6 }}>
       <Text style={{ color: C.muted, fontFamily: F.texteM, fontSize: 13 }}>Aperçu</Text>
       <View style={{ padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
-        {apercu.riche ? <CorpsRiche riche={apercu.riche} /> : <Text style={{ color: C.ink, fontFamily: F.texte, fontSize: 14, lineHeight: 20 }}>{apercu.texte}</Text>}
+        {apercu.riche ? <CorpsRiche riche={apercu.riche} /> : <Text style={{ color: C.ink, fontFamily: F.texte, fontSize: 15, lineHeight: 21 }}>{apercu.texte}</Text>}
       </View>
     </View>
   );
